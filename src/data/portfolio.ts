@@ -15,7 +15,6 @@ export interface SocialLinks {
   instagramMainHandle: string;
   instagramAltUrl: string;
   instagramAltHandle: string;
-  /** Paste your WhatsApp Business number here, e.g. https://wa.me/91XXXXXXXXXX */
   whatsappUrl: string;
 }
 
@@ -155,7 +154,7 @@ export const SOCIALS: SocialLinks = {
   instagramMainHandle: '@roshxnjpg1',
   instagramAltUrl: 'https://instagram.com/roshxnjpg2',
   instagramAltHandle: '@roshxnjpg2',
-  whatsappUrl: 'https://wa.me/',
+  whatsappUrl: 'https://wa.me/919443491668',
 };
 
 export const OFFENSO_META = {
