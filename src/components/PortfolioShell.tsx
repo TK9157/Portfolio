@@ -1,0 +1,65 @@
+'use client';
+
+import { useState } from 'react';
+import { ArsenalCard } from '@/components/ArsenalCard';
+import { ContactFooter } from '@/components/ContactFooter';
+import { EducationCard } from '@/components/EducationCard';
+import { FreelanceCard } from '@/components/FreelanceCard';
+import { HeroCard } from '@/components/HeroCard';
+import { Navbar, type PortfolioMode } from '@/components/Navbar';
+import { OffensoCard } from '@/components/OffensoCard';
+import { ProjectModal } from '@/components/ProjectModal';
+import { ProjectsGrid } from '@/components/ProjectsGrid';
+import { StatusClockCard } from '@/components/StatusClockCard';
+import { TerminalView } from '@/components/TerminalView';
+import type { ProjectItem } from '@/data/portfolio';
+
+export function PortfolioShell() {
+  const [mode, setMode] = useState<PortfolioMode>('visual');
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
+    null
+  );
+
+  return (
+    <div className="min-h-screen">
+      <Navbar mode={mode} onChangeMode={setMode} />
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        {mode === 'visual' ? (
+          <div className="animate-fade-in-up space-y-5">
+            {/* Row 1: Hero + Live IST Status */}
+            <div className="grid gap-5 lg:grid-cols-3">
+              <HeroCard onOpenTerminal={() => setMode('terminal')} />
+              <StatusClockCard />
+            </div>
+
+            {/* Row 2: Education & Activities + Freelance & Creative Highlights */}
+            <div className="grid gap-5 lg:grid-cols-2">
+              <EducationCard />
+              <FreelanceCard />
+            </div>
+
+            {/* Row 3: Offenso Hackers Academy + Full Core Arsenal */}
+            <div className="grid gap-5 lg:grid-cols-2">
+              <OffensoCard />
+              <ArsenalCard />
+            </div>
+
+            {/* Row 4: Featured Projects Grid with filter tabs */}
+            <ProjectsGrid onSelectProject={setSelectedProject} />
+
+            {/* Row 5: Contact Footer */}
+            <ContactFooter />
+          </div>
+        ) : (
+          <TerminalView onExit={() => setMode('visual')} />
+        )}
+      </main>
+
+      <ProjectModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
+    </div>
+  );
+}

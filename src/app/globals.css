@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #0a0a0f;
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #0a0a0f;
+  }
+}
+
+@layer components {
+  .glass {
+    background: rgba(17, 17, 24, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition:
+      border-color 0.24s ease,
+      transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.24s ease,
+      background-color 0.24s ease;
+  }
+
+  .glass-hover:hover {
+    border-color: rgba(0, 255, 157, 0.36);
+    box-shadow:
+      0 12px 32px -12px rgba(0, 0, 0, 0.65),
+      0 0 26px rgba(0, 255, 157, 0.08);
+  }
+}
+
+.bg-cyber-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
+}
+
+/* Terminal scrollbar */
+.term-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.term-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.term-scroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 157, 0.28);
+  border-radius: 9999px;
+}
+
+.term-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 255, 157, 0.5);
+}
+
+/* Subtle CRT scanline overlay inside terminal only */
+.term-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.015) 0px,
+    rgba(255, 255, 255, 0.015) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-modal-in,
+  .animate-pulse-glow,
+  .animate-shimmer,
+  .animate-blink {
+    animation: none !important;
+  }
+}
