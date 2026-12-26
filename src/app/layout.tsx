@@ -37,6 +37,11 @@ export const metadata: Metadata = {
     'Thiruvananthapuram',
   ],
   authors: [{ name: 'RJ Roshan Dev', url: 'https://github.com/TK9157' }],
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    shortcut: '/icon.svg',
+    apple: '/icon.svg',
+  },
   openGraph: {
     title: 'RJ Roshan Dev | TK9157',
     description:
@@ -45,12 +50,21 @@ export const metadata: Metadata = {
     siteName: 'RJ Roshan Dev | TK9157',
     type: 'website',
     locale: 'en_IN',
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'RJ Roshan Dev | TK9157 — Portfolio',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'RJ Roshan Dev | TK9157',
     description:
       'Ethical Hacker | CTF Player | Full-Stack & IoT Builder | Multi-Cam Event Streamer',
+    images: ['/opengraph-image'],
   },
 };
 
