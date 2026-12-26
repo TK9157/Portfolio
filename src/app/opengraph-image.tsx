@@ -135,7 +135,7 @@ export default function OpenGraphImage() {
             <span>•</span>
             <span style={{ color: '#00ff9d' }}>Terminal Mode</span>
             <span>•</span>
-            <span style={{ color: '#38bdf8' }}>Private DM Relay</span>
+            <span style={{ color: '#38bdf8' }}>Send a DM</span>
           </div>
           <div style={{ display: 'flex', color: '#e4e4e7', fontWeight: 600 }}>
             tk9157-portfolio.vercel.app

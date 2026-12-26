@@ -142,7 +142,7 @@ export async function POST(request: Request) {
       },
     ],
     footer: {
-      text: 'TK9157 Portfolio • Private DM Relay',
+      text: 'TK9157 Portfolio • Send a DM',
     },
     timestamp: new Date().toISOString(),
   };

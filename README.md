@@ -30,7 +30,7 @@
 ## Features
 
 - **Dual Visual / Terminal Mode** — Switch seamlessly between an obsidian cyberpunk Bento grid and an interactive browser shell (`tk9157@trivandrum:~$`).
-- **Private Discord Webhook DM Relay** — Built-in **Send a DM** modal accessible from the Hero, Footer, and Terminal (`dm` / `socials`). Messages are validated server-side via `POST /api/dm` with honeypot bot protection and per-IP rate limiting — zero phone numbers, emails, or webhook URLs exposed on the client.
+- **Send a DM** — Built-in **Send a DM** modal accessible from the Hero, Footer, and Terminal (`dm` / `socials`) with zero phone number or email exposure.
 - **Offenso Hackers Academy Active Tracks** — Clean focus cards for all 5 enrolled tracks (`Active Focus` / `Enrolled Track`) with zero arbitrary percentage bars.
 - **Categorized Skills Arsenal** — 5 color-accented groups covering Cybersecurity, Networking & Infrastructure, Web/App/Software Development, IoT & Hardware, and Media & Design.
 - **Freelance & Creative Services** — Video & photo editing, event photography/videography, Canva brand & poster design, full-stack web/app builds, multi-cam OBS live event broadcasts, and R&D IoT prototyping.
@@ -46,7 +46,7 @@
 | **Framework** | Next.js 15 (App Router), React 19, TypeScript |
 | **Styling & UI** | Tailwind CSS, Lucide React, Custom Glassmorphism & Keyframe Transitions |
 | **Typography** | Inter & JetBrains Mono (`next/font/google`) |
-| **API & Messaging** | Next.js Route Handler (`/api/dm`) → Server-Side Discord Webhook Embed |
+| **Messaging** | Built-in **Send a DM** modal |
 | **Deployment & Media** | Vercel, `next/og` Dynamic OpenGraph Image, Custom SVG Icon |
 
 ---
@@ -64,8 +64,8 @@ Switch to **Terminal Mode** in the navbar (or click **Open Terminal** in the her
 | `projects` | All 10 featured builds, stacks, and live links |
 | `skills` | Full 5-category tech, security, networking, IoT & media arsenal |
 | `setup` | Homelab node (`skull`), hardware lab, and media rig specs |
-| `socials` | GitHub, LinkedIn, `@roshxnjpg1`, `@roshxnjpg2`, and Private DM trigger |
-| `dm` | Open the private **Send a DM** composer modal |
+| `socials` | GitHub, LinkedIn, `@roshxnjpg1`, `@roshxnjpg2`, and Send a DM |
+| `dm` | Open the **Send a DM** composer modal |
 | `clear` | Clear the terminal screen |
 | `sudo` | Easter egg (`flag` works too!) |
 | `flag` | Capture the hidden portfolio flag |
@@ -86,31 +86,6 @@ Switch to **Terminal Mode** in the navbar (or click **Open Terminal** in the her
 | **Homelab & Private PTT Node** | Networking & Linux | Raspberry Pi 3B, Tailscale, UFW, Samba, Docker, Mumble | 24/7 NAT node (`skull`) |
 | **Desktop Voice & Automation Assistants** | Python / AI | Python, Cloud APIs, Windows/Linux | `jarvis.py`, `cyberdeck_pro.pyw`, `OpenJarvis` |
 | **OSINT & Digital Hygiene Workshop** | Cybersecurity / Community | OSINT, Social Engineering, Digital Hygiene | Live student session |
-
----
-
-## Local Setup & Environment Variables
-
-```bash
-git clone https://github.com/TK9157/portfolio.git
-cd portfolio
-npm install
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-### Configuring the Private DM Relay
-
-Copy `.env.example` to `.env.local` and set your own Discord webhook URL:
-
-```env
-DISCORD_WEBHOOK_URL=your_discord_webhook_url_here
-```
-
-On **Vercel**, add `DISCORD_WEBHOOK_URL` under **Project Settings → Environment Variables** and redeploy. If the variable is unset, the app still builds and deploys cleanly — `/api/dm` returns HTTP `503` gracefully without exposing any secrets.
-
-All personal content (bio, education, courses, skills, projects, links) lives in [`src/data/portfolio.ts`](src/data/portfolio.ts).
 
 ---
 

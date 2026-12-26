@@ -131,7 +131,7 @@ export function DmModal({ open, onClose }: DmModalProps) {
           <div>
             <div className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-neon">
               <Lock className="h-3.5 w-3.5" />
-              <span>Private Relay</span>
+              <span>Direct Message</span>
             </div>
             <h3
               id="dm-modal-title"

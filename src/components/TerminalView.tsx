@@ -114,7 +114,7 @@ export function TerminalView({ onExit, onOpenDm }: TerminalViewProps) {
               <p><span className="text-white">skills</span>     - Full tech, IoT &amp; media stack</p>
               <p><span className="text-white">setup</span>      - Homelab, hardware &amp; media rig</p>
               <p><span className="text-white">socials</span>    - GitHub, LinkedIn, IG &amp; DM</p>
-              <p><span className="text-white">dm</span>         - Open private Send a DM modal</p>
+              <p><span className="text-white">dm</span>         - Open Send a DM modal</p>
               <p><span className="text-white">freelance</span>  - Client &amp; creative highlights</p>
               <p><span className="text-white">date</span>       - Live IST time (Trivandrum)</p>
               <p><span className="text-white">ls</span>         - List portfolio nodes</p>
@@ -329,7 +329,7 @@ export function TerminalView({ onExit, onOpenDm }: TerminalViewProps) {
               </a>
             </p>
             <p>
-              <span className="text-zinc-400">Private DM:</span>
+              <span className="text-zinc-400">Send a DM: </span>
               <button
                 type="button"
                 onClick={(e) => {
@@ -347,7 +347,7 @@ export function TerminalView({ onExit, onOpenDm }: TerminalViewProps) {
         onOpenDm();
         return (
           <p className="text-neon">
-            Opening private DM composer (relayed server-side with zero exposure)...
+            Opening Send a DM composer...
           </p>
         );
       case 'date': {
