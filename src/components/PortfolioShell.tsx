@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ArsenalCard } from '@/components/ArsenalCard';
 import { ContactFooter } from '@/components/ContactFooter';
+import { DmModal } from '@/components/DmModal';
 import { EducationCard } from '@/components/EducationCard';
 import { FreelanceCard } from '@/components/FreelanceCard';
 import { HeroCard } from '@/components/HeroCard';
@@ -19,6 +20,7 @@ export function PortfolioShell() {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
+  const [isDmOpen, setIsDmOpen] = useState(false);
 
   return (
     <div className="min-h-screen">
@@ -29,7 +31,10 @@ export function PortfolioShell() {
           <div className="animate-fade-in-up space-y-5">
             {/* Row 1: Hero + Live IST Status */}
             <div className="grid gap-5 lg:grid-cols-3">
-              <HeroCard onOpenTerminal={() => setMode('terminal')} />
+              <HeroCard
+                onOpenTerminal={() => setMode('terminal')}
+                onOpenDm={() => setIsDmOpen(true)}
+              />
               <StatusClockCard />
             </div>
 
@@ -49,10 +54,13 @@ export function PortfolioShell() {
             <ProjectsGrid onSelectProject={setSelectedProject} />
 
             {/* Row 5: Contact Footer */}
-            <ContactFooter />
+            <ContactFooter onOpenDm={() => setIsDmOpen(true)} />
           </div>
         ) : (
-          <TerminalView onExit={() => setMode('visual')} />
+          <TerminalView
+            onExit={() => setMode('visual')}
+            onOpenDm={() => setIsDmOpen(true)}
+          />
         )}
       </main>
 
@@ -60,6 +68,8 @@ export function PortfolioShell() {
         project={selectedProject}
         onClose={() => setSelectedProject(null)}
       />
+
+      <DmModal open={isDmOpen} onClose={() => setIsDmOpen(false)} />
     </div>
   );
 }

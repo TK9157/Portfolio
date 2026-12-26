@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Linkedin, Terminal } from 'lucide-react';
+import { ArrowUpRight, Linkedin, MessageSquareText, Terminal } from 'lucide-react';
 import { PROFILE, SOCIALS, TYPING_ROLES } from '@/data/portfolio';
 
 interface HeroCardProps {
   onOpenTerminal: () => void;
+  onOpenDm: () => void;
 }
 
-export function HeroCard({ onOpenTerminal }: HeroCardProps) {
+export function HeroCard({ onOpenTerminal, onOpenDm }: HeroCardProps) {
   const [roleIndex, setRoleIndex] = useState(0);
   const [charIndex, setCharIndex] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -100,6 +101,15 @@ export function HeroCard({ onOpenTerminal }: HeroCardProps) {
             <Linkedin className="h-3.5 w-3.5" />
             <span>LinkedIn</span>
           </a>
+
+          <button
+            type="button"
+            onClick={onOpenDm}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-neon/35 bg-neon/10 px-4 py-2.5 font-mono text-xs font-medium text-neon transition hover:border-neon/60 hover:bg-neon/15 active:scale-[0.98]"
+          >
+            <MessageSquareText className="h-3.5 w-3.5" />
+            <span>Send a DM</span>
+          </button>
 
           <button
             type="button"

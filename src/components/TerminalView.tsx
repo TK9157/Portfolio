@@ -29,6 +29,7 @@ interface TerminalEntry {
 
 interface TerminalViewProps {
   onExit: () => void;
+  onOpenDm: () => void;
 }
 
 const ALL_COMMANDS = [
@@ -40,6 +41,7 @@ const ALL_COMMANDS = [
   'skills',
   'setup',
   'socials',
+  'dm',
   'freelance',
   'clear',
   'sudo',
@@ -68,7 +70,7 @@ function createWelcomeEntry(): TerminalEntry {
   };
 }
 
-export function TerminalView({ onExit }: TerminalViewProps) {
+export function TerminalView({ onExit, onOpenDm }: TerminalViewProps) {
   const [entries, setEntries] = useState<TerminalEntry[]>(() => [
     createWelcomeEntry(),
   ]);
@@ -111,7 +113,8 @@ export function TerminalView({ onExit }: TerminalViewProps) {
               <p><span className="text-white">projects</span>   - All 10 builds &amp; live links</p>
               <p><span className="text-white">skills</span>     - Full tech, IoT &amp; media stack</p>
               <p><span className="text-white">setup</span>      - Homelab, hardware &amp; media rig</p>
-              <p><span className="text-white">socials</span>    - GitHub, LinkedIn &amp; Instagram</p>
+              <p><span className="text-white">socials</span>    - GitHub, LinkedIn, IG &amp; DM</p>
+              <p><span className="text-white">dm</span>         - Open private Send a DM modal</p>
               <p><span className="text-white">freelance</span>  - Client &amp; creative highlights</p>
               <p><span className="text-white">date</span>       - Live IST time (Trivandrum)</p>
               <p><span className="text-white">ls</span>         - List portfolio nodes</p>
@@ -326,17 +329,26 @@ export function TerminalView({ onExit }: TerminalViewProps) {
               </a>
             </p>
             <p>
-              <span className="text-zinc-400">WhatsApp:  </span>
-              <a
-                href={SOCIALS.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+              <span className="text-zinc-400">Private DM:</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenDm();
+                }}
                 className="text-neon underline hover:brightness-110"
               >
-                WhatsApp Business
-              </a>
+                Open Send a DM composer
+              </button>
             </p>
           </div>
+        );
+      case 'dm':
+        onOpenDm();
+        return (
+          <p className="text-neon">
+            Opening private DM composer (relayed server-side with zero exposure)...
+          </p>
         );
       case 'date': {
         const now = new Date();
@@ -363,6 +375,7 @@ export function TerminalView({ onExit }: TerminalViewProps) {
             <span>setup.conf</span>
             <span>freelance.txt</span>
             <span>socials.md</span>
+            <span>dm.sh</span>
             <span className="text-zinc-500">.secret_flag</span>
           </p>
         );

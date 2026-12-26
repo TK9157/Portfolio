@@ -4,11 +4,15 @@ import {
   Github,
   Instagram,
   Linkedin,
-  MessageCircle,
+  MessageSquareText,
 } from 'lucide-react';
 import { PROFILE, SOCIALS } from '@/data/portfolio';
 
-export function ContactFooter() {
+interface ContactFooterProps {
+  onOpenDm: () => void;
+}
+
+export function ContactFooter({ onOpenDm }: ContactFooterProps) {
   return (
     <footer className="glass glass-hover flex flex-col items-start justify-between gap-5 rounded-2xl p-6 lg:flex-row lg:items-center">
       <div>
@@ -64,15 +68,14 @@ export function ContactFooter() {
           <span>{SOCIALS.instagramAltHandle}</span>
         </a>
 
-        <a
-          href={SOCIALS.whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={onOpenDm}
           className="inline-flex items-center gap-1.5 rounded-xl bg-neon px-4 py-2 font-semibold text-obsidian transition hover:brightness-110 active:scale-[0.98]"
         >
-          <MessageCircle className="h-3.5 w-3.5" />
-          <span>WhatsApp Business</span>
-        </a>
+          <MessageSquareText className="h-3.5 w-3.5" />
+          <span>Send a DM</span>
+        </button>
       </div>
     </footer>
   );

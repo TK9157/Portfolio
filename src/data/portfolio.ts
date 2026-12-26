@@ -15,7 +15,6 @@ export interface SocialLinks {
   instagramMainHandle: string;
   instagramAltUrl: string;
   instagramAltHandle: string;
-  whatsappUrl: string;
 }
 
 export interface EducationHighlight {
@@ -154,7 +153,6 @@ export const SOCIALS: SocialLinks = {
   instagramMainHandle: '@roshxnjpg1',
   instagramAltUrl: 'https://instagram.com/roshxnjpg2',
   instagramAltHandle: '@roshxnjpg2',
-  whatsappUrl: 'https://wa.me/919443491668',
 };
 
 export const OFFENSO_META = {
@@ -545,6 +543,7 @@ export const TERMINAL_QUICK_COMMANDS = [
   'skills',
   'setup',
   'socials',
+  'dm',
   'flag',
   'clear',
 ] as const;

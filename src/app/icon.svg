@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171926" />
+      <stop offset="100%" stop-color="#0a0a0f" />
+    </linearGradient>
+    <linearGradient id="traceGrad" x1="20" y1="36" x2="108" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00ff9d" />
+      <stop offset="50%" stop-color="#22f58f" />
+      <stop offset="100%" stop-color="#7ef238" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian squircle with subtle emerald edge -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bgGrad)" stroke="#00ff9d" stroke-opacity="0.45" stroke-width="3" />
+  <rect x="11" y="11" width="106" height="106" rx="23" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.5" />
+
+  <!-- Circuit-node W mark inspired by TK9157 emblem -->
+  <g stroke="url(#traceGrad)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left outer wing trace -->
+    <polyline points="24,44 37,44 43,53" />
+    <!-- Right outer wing trace -->
+    <polyline points="104,44 91,44 85,53" />
+    <!-- Main W path -->
+    <polyline points="26,56 46,90 64,66 82,90 102,56" />
+    <!-- Inner peak arch -->
+    <polyline points="51,69 64,45 77,69" />
+  </g>
+
+  <!-- Glowing circuit nodes -->
+  <g fill="#0a0a0f" stroke="url(#traceGrad)" stroke-width="4.5">
+    <circle cx="64" cy="41" r="6" />
+    <circle cx="49" cy="70" r="5.5" />
+    <circle cx="79" cy="70" r="5.5" />
+    <circle cx="46" cy="91" r="6" />
+    <circle cx="82" cy="91" r="6" />
+  </g>
+  <g fill="url(#traceGrad)">
+    <circle cx="24" cy="44" r="4.5" />
+    <circle cx="43" cy="54" r="4.5" />
+    <circle cx="104" cy="44" r="4.5" />
+    <circle cx="85" cy="54" r="4.5" />
+  </g>
+</svg>

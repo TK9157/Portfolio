@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
@@ -14,10 +14,16 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#0a0a0f',
+  colorScheme: 'dark',
+};
+
 export const metadata: Metadata = {
-  title: 'RJ Roshan Dev | TK9157 — Portfolio',
+  metadataBase: new URL('https://tk9157-portfolio.vercel.app'),
+  title: 'RJ Roshan Dev | TK9157',
   description:
-    '16-year-old Plus One (+1) Computer Science student at GMHSS Thycaud. Ethical Hacker, CTF Player, Full-Stack & IoT Builder, and Multi-Cam Event Streamer in Thiruvananthapuram, Kerala.',
+    'Ethical Hacker, CTF Player, Full-Stack & IoT Builder, and Multi-Cam Event Streamer in Thiruvananthapuram, Kerala. Plus One CS at GMHSS Thycaud · Little KITEs — State Level.',
   keywords: [
     'RJ Roshan Dev',
     'TK9157',
@@ -32,10 +38,19 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'RJ Roshan Dev', url: 'https://github.com/TK9157' }],
   openGraph: {
-    title: 'RJ Roshan Dev | TK9157 — Portfolio',
+    title: 'RJ Roshan Dev | TK9157',
     description:
       'Ethical Hacker | CTF Player | Full-Stack & IoT Builder | Multi-Cam Event Streamer',
+    url: 'https://tk9157-portfolio.vercel.app',
+    siteName: 'RJ Roshan Dev | TK9157',
     type: 'website',
+    locale: 'en_IN',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'RJ Roshan Dev | TK9157',
+    description:
+      'Ethical Hacker | CTF Player | Full-Stack & IoT Builder | Multi-Cam Event Streamer',
   },
 };
 
