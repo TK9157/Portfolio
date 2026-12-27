@@ -38,6 +38,7 @@ export function PortfolioShell() {
     <MotionConfig reducedMotion="never">
       <div className="min-h-screen overflow-x-hidden">
         <Navbar
+          key={mode === 'visual' ? `nav-${replayKey}` : 'nav-terminal'}
           mode={mode}
           onChangeMode={setMode}
           onReplayAssembly={handleReplayAssembly}
