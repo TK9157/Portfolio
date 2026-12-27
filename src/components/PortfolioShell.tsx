@@ -27,9 +27,11 @@ export function PortfolioShell() {
   );
   const [isDmOpen, setIsDmOpen] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
+  const [forcePlay, setForcePlay] = useState(false);
 
   const handleReplayAssembly = () => {
     setMode('visual');
+    setForcePlay(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setReplayKey((prev) => prev + 1);
   };
@@ -45,7 +47,11 @@ export function PortfolioShell() {
 
         <main className="mx-auto max-w-6xl overflow-x-hidden px-4 py-8 sm:px-6 sm:py-10">
           {mode === 'visual' ? (
-            <RoboticAssemblyStage key={replayKey} replayKey={replayKey}>
+            <RoboticAssemblyStage
+              key={replayKey}
+              replayKey={replayKey}
+              forcePlay={forcePlay}
+            >
               <div className="space-y-5">
                 {/* Row 1: Hero + Live IST Status */}
                 <div className="grid gap-5 lg:grid-cols-3">
