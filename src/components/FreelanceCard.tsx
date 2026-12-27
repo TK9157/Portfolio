@@ -3,7 +3,7 @@ import { FREELANCE_HIGHLIGHTS } from '@/data/portfolio';
 
 export function FreelanceCard() {
   return (
-    <div className="glass glass-hover flex flex-col justify-between rounded-2xl p-6">
+    <div className="glass glass-hover flex h-full flex-col justify-between rounded-2xl p-6">
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>

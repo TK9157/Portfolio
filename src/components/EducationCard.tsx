@@ -3,7 +3,7 @@ import { EDUCATION } from '@/data/portfolio';
 
 export function EducationCard() {
   return (
-    <div className="glass glass-hover rounded-2xl p-6">
+    <div className="glass glass-hover h-full rounded-2xl p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">

@@ -9,6 +9,7 @@ import {
   Layers,
   X,
 } from 'lucide-react';
+import { PopupAction } from '@/components/RoboticAssembly';
 import type { ProjectItem } from '@/data/portfolio';
 
 interface ProjectModalProps {
@@ -117,48 +118,56 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
 
         <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 border-t border-white/10 pt-4">
           {project.liveUrl && (
-            <a
-              href={project.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-neon/35 bg-neon/10 px-4 py-2 font-mono text-xs font-medium text-neon transition hover:bg-neon/20"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              <span>{project.liveLabel ?? 'Live Site'}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+            <PopupAction delay={0.12}>
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-neon/35 bg-neon/10 px-4 py-2 font-mono text-xs font-medium text-neon transition hover:bg-neon/20 hover:shadow-[0_0_18px_rgba(0,255,157,0.28)]"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span>{project.liveLabel ?? 'Live Site'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </PopupAction>
           )}
           {project.mirrorUrl && (
-            <a
-              href={project.mirrorUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-2 font-mono text-xs font-medium text-sky-300 transition hover:bg-sky-400/20"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span>{project.mirrorLabel ?? 'Mirror'}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+            <PopupAction delay={0.17}>
+              <a
+                href={project.mirrorUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-2 font-mono text-xs font-medium text-sky-300 transition hover:bg-sky-400/20 hover:shadow-[0_0_18px_rgba(56,189,248,0.25)]"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>{project.mirrorLabel ?? 'Mirror'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </PopupAction>
           )}
           {project.repoUrl && (
-            <a
-              href={project.repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs font-medium text-white transition hover:border-neon/40 hover:text-neon"
-            >
-              <Github className="h-3.5 w-3.5" />
-              <span>{project.repoLabel ?? 'GitHub Repo'}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+            <PopupAction delay={0.22}>
+              <a
+                href={project.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 font-mono text-xs font-medium text-white transition hover:border-neon/40 hover:text-neon hover:shadow-[0_0_18px_rgba(0,255,157,0.2)]"
+              >
+                <Github className="h-3.5 w-3.5" />
+                <span>{project.repoLabel ?? 'GitHub Repo'}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </PopupAction>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl bg-neon px-4 py-2 font-mono text-xs font-semibold text-obsidian transition hover:brightness-110"
-          >
-            Close
-          </button>
+          <PopupAction delay={0.26}>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl bg-neon px-4 py-2 font-mono text-xs font-semibold text-obsidian transition hover:brightness-110 hover:shadow-[0_0_20px_rgba(0,255,157,0.35)]"
+            >
+              Close
+            </button>
+          </PopupAction>
         </div>
       </div>
     </div>

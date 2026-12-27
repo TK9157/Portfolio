@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Linkedin, MessageSquareText, Terminal } from 'lucide-react';
+import { PopupAction } from '@/components/RoboticAssembly';
 import { PROFILE, SOCIALS, TYPING_ROLES } from '@/data/portfolio';
 
 interface HeroCardProps {
@@ -43,7 +44,7 @@ export function HeroCard({ onOpenTerminal, onOpenDm }: HeroCardProps) {
   const displayedRole = (TYPING_ROLES[roleIndex] ?? '').slice(0, charIndex);
 
   return (
-    <div className="glass glass-hover relative overflow-hidden rounded-2xl p-6 sm:p-8 lg:col-span-2">
+    <div className="glass glass-hover relative h-full overflow-hidden rounded-2xl p-6 sm:p-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-neon/10 blur-3xl"
@@ -51,13 +52,17 @@ export function HeroCard({ onOpenTerminal, onOpenDm }: HeroCardProps) {
 
       <div className="relative">
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-neon/30 bg-neon/10 px-3 py-1 font-mono text-xs text-neon">
-            <span className="h-1.5 w-1.5 rounded-full bg-neon shadow-[0_0_8px_#00ff9d]" />
-            <span>{PROFILE.statusBadge}</span>
-          </div>
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-xs text-zinc-300">
-            @{PROFILE.handle}
-          </span>
+          <PopupAction delay={0.28}>
+            <div className="inline-flex items-center gap-2 rounded-full border border-neon/30 bg-neon/10 px-3 py-1 font-mono text-xs text-neon">
+              <span className="h-1.5 w-1.5 rounded-full bg-neon shadow-[0_0_8px_#00ff9d]" />
+              <span>{PROFILE.statusBadge}</span>
+            </div>
+          </PopupAction>
+          <PopupAction delay={0.34}>
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-xs text-zinc-300">
+              @{PROFILE.handle}
+            </span>
+          </PopupAction>
         </div>
 
         <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
@@ -82,43 +87,51 @@ export function HeroCard({ onOpenTerminal, onOpenDm }: HeroCardProps) {
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <a
-            href={SOCIALS.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-neon px-4 py-2.5 font-mono text-xs font-semibold text-obsidian transition hover:brightness-110 active:scale-[0.98]"
-          >
-            <span>{SOCIALS.githubLabel}</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
+          <PopupAction delay={0.42}>
+            <a
+              href={SOCIALS.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-neon px-4 py-2.5 font-mono text-xs font-semibold text-obsidian transition hover:brightness-110 hover:shadow-[0_0_22px_rgba(0,255,157,0.35)]"
+            >
+              <span>{SOCIALS.githubLabel}</span>
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </PopupAction>
 
-          <a
-            href={SOCIALS.linkedinUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-2.5 font-mono text-xs font-medium text-sky-300 transition hover:border-sky-400/60 hover:bg-sky-400/15 active:scale-[0.98]"
-          >
-            <Linkedin className="h-3.5 w-3.5" />
-            <span>LinkedIn</span>
-          </a>
+          <PopupAction delay={0.48}>
+            <a
+              href={SOCIALS.linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-2.5 font-mono text-xs font-medium text-sky-300 transition hover:border-sky-400/60 hover:bg-sky-400/15 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)]"
+            >
+              <Linkedin className="h-3.5 w-3.5" />
+              <span>LinkedIn</span>
+            </a>
+          </PopupAction>
 
-          <button
-            type="button"
-            onClick={onOpenDm}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neon/35 bg-neon/10 px-4 py-2.5 font-mono text-xs font-medium text-neon transition hover:border-neon/60 hover:bg-neon/15 active:scale-[0.98]"
-          >
-            <MessageSquareText className="h-3.5 w-3.5" />
-            <span>Send a DM</span>
-          </button>
+          <PopupAction delay={0.54}>
+            <button
+              type="button"
+              onClick={onOpenDm}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-neon/35 bg-neon/10 px-4 py-2.5 font-mono text-xs font-medium text-neon transition hover:border-neon/60 hover:bg-neon/15 hover:shadow-[0_0_20px_rgba(0,255,157,0.28)]"
+            >
+              <MessageSquareText className="h-3.5 w-3.5" />
+              <span>Send a DM</span>
+            </button>
+          </PopupAction>
 
-          <button
-            type="button"
-            onClick={onOpenTerminal}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 font-mono text-xs font-medium text-white transition hover:border-neon/50 hover:text-neon active:scale-[0.98]"
-          >
-            <Terminal className="h-3.5 w-3.5" />
-            <span>Open Terminal</span>
-          </button>
+          <PopupAction delay={0.6}>
+            <button
+              type="button"
+              onClick={onOpenTerminal}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 font-mono text-xs font-medium text-white transition hover:border-neon/50 hover:text-neon hover:shadow-[0_0_18px_rgba(0,255,157,0.2)]"
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              <span>Open Terminal</span>
+            </button>
+          </PopupAction>
         </div>
       </div>
     </div>

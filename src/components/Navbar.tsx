@@ -1,6 +1,7 @@
 'use client';
 
-import { LayoutGrid, Terminal } from 'lucide-react';
+import { LayoutGrid, RotateCcw, Terminal } from 'lucide-react';
+import { PopupAction } from '@/components/RoboticAssembly';
 import { PROFILE } from '@/data/portfolio';
 
 export type PortfolioMode = 'visual' | 'terminal';
@@ -8,16 +9,21 @@ export type PortfolioMode = 'visual' | 'terminal';
 interface NavbarProps {
   mode: PortfolioMode;
   onChangeMode: (mode: PortfolioMode) => void;
+  onReplayAssembly: () => void;
 }
 
-export function Navbar({ mode, onChangeMode }: NavbarProps) {
+export function Navbar({
+  mode,
+  onChangeMode,
+  onReplayAssembly,
+}: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-obsidian/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3.5 sm:gap-3 sm:px-6">
         <button
           type="button"
           onClick={() => onChangeMode('visual')}
-          className="group flex items-center gap-2.5 font-mono text-sm font-semibold focus:outline-none"
+          className="group flex shrink-0 items-center gap-2 font-mono text-sm font-semibold focus:outline-none sm:gap-2.5"
           aria-label="Return to visual portfolio home"
         >
           <span className="relative flex h-2.5 w-2.5 items-center justify-center">
@@ -32,38 +38,61 @@ export function Navbar({ mode, onChangeMode }: NavbarProps) {
           </span>
         </button>
 
-        {/* Dual Mode Switch */}
-        <nav
-          aria-label="Display mode switch"
-          className="flex items-center rounded-full border border-white/10 bg-surface/90 p-1 font-mono text-[11px] sm:text-xs"
-        >
-          <button
-            type="button"
-            onClick={() => onChangeMode('visual')}
-            aria-pressed={mode === 'visual'}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-all duration-200 sm:px-3.5 ${
-              mode === 'visual'
-                ? 'bg-neon font-semibold text-obsidian shadow-[0_0_16px_rgba(0,255,157,0.3)]'
-                : 'text-zinc-400 hover:text-white'
-            }`}
+        <div className="flex items-center gap-2">
+          {mode === 'visual' && (
+            <PopupAction delay={0.18}>
+              <button
+                type="button"
+                onClick={onReplayAssembly}
+                title="Replay robotic assembly animation"
+                aria-label="Replay assembly animation"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface/90 px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:border-neon/45 hover:text-neon hover:shadow-[0_0_16px_rgba(0,255,157,0.22)] sm:px-3"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Replay</span>
+              </button>
+            </PopupAction>
+          )}
+
+          {/* Dual Mode Switch */}
+          <nav
+            aria-label="Display mode switch"
+            className="flex items-center rounded-full border border-white/10 bg-surface/90 p-1 font-mono text-[11px] sm:text-xs"
           >
-            <LayoutGrid className="h-3.5 w-3.5" />
-            <span>Visual Mode</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeMode('terminal')}
-            aria-pressed={mode === 'terminal'}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-all duration-200 sm:px-3.5 ${
-              mode === 'terminal'
-                ? 'bg-neon font-semibold text-obsidian shadow-[0_0_16px_rgba(0,255,157,0.3)]'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Terminal className="h-3.5 w-3.5" />
-            <span>Terminal Mode</span>
-          </button>
-        </nav>
+            <PopupAction delay={0.08}>
+              <button
+                type="button"
+                onClick={() => onChangeMode('visual')}
+                aria-pressed={mode === 'visual'}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-all duration-200 sm:px-3.5 ${
+                  mode === 'visual'
+                    ? 'bg-neon font-semibold text-obsidian shadow-[0_0_16px_rgba(0,255,157,0.3)]'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>Visual</span>
+                <span className="hidden sm:inline">Mode</span>
+              </button>
+            </PopupAction>
+            <PopupAction delay={0.14}>
+              <button
+                type="button"
+                onClick={() => onChangeMode('terminal')}
+                aria-pressed={mode === 'terminal'}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-all duration-200 sm:px-3.5 ${
+                  mode === 'terminal'
+                    ? 'bg-neon font-semibold text-obsidian shadow-[0_0_16px_rgba(0,255,157,0.3)]'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <Terminal className="h-3.5 w-3.5" />
+                <span>Terminal</span>
+                <span className="hidden sm:inline">Mode</span>
+              </button>
+            </PopupAction>
+          </nav>
+        </div>
       </div>
     </header>
   );

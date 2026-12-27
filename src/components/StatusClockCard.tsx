@@ -39,7 +39,7 @@ export function StatusClockCard() {
   }, []);
 
   return (
-    <div className="glass glass-hover flex flex-col justify-between rounded-2xl p-6">
+    <div className="glass glass-hover flex h-full flex-col justify-between rounded-2xl p-6">
       <div>
         <div className="flex items-center justify-between gap-2">
           <p className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-500">

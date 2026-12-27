@@ -47,7 +47,7 @@ const ACCENT_STYLES: Record<
 
 export function ArsenalCard() {
   return (
-    <div className="glass glass-hover flex flex-col justify-between rounded-2xl p-6">
+    <div className="glass glass-hover flex h-full flex-col justify-between rounded-2xl p-6">
       <div>
         <h2 className="text-lg font-semibold text-white">Core Arsenal</h2>
         <p className="mt-1 font-mono text-xs text-zinc-400">
