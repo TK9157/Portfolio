@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description:
     'No phone number or email exposed — send a private message directly to TK9157.',
   openGraph: {
-    title: 'Send a Private DM to TK9157',
+    title: 'Send a Private DM to RJ Roshan Dev',
     description:
       'No phone number or email exposed — delivered straight to Discord.',
     url: 'https://tk9157-portfolio.vercel.app/dm',
