@@ -31,6 +31,7 @@ export function PortfolioShell() {
   const handleReplayAssembly = () => {
     setMode('visual');
     setReplayKey((prev) => prev + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
