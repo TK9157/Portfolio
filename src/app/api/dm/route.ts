@@ -121,25 +121,32 @@ export async function POST(request: Request) {
     );
   }
 
+  const messageChunks: string[] = [];
+  const chunkSize = 1000;
+  for (let i = 0; i < message.length; i += chunkSize) {
+    messageChunks.push(message.slice(i, i + chunkSize));
+  }
+
   const embed = {
     title: 'New Portfolio DM',
+    description: '**New message received from your portfolio.**',
     color: 0x00ff9d,
     fields: [
       {
         name: 'From',
-        value: name,
-        inline: true,
+        value: `**${name}**`,
+        inline: false,
       },
       {
         name: 'Reply Contact',
-        value: contact || 'Not provided',
-        inline: true,
-      },
-      {
-        name: 'Message',
-        value: message,
+        value: contact ? `\`${contact}\`` : '*Not provided*',
         inline: false,
       },
+      ...messageChunks.map((chunk, idx) => ({
+        name: idx === 0 ? 'Message' : 'Message (cont.)',
+        value: `>>> ${chunk}`,
+        inline: false,
+      })),
     ],
     footer: {
       text: 'TK9157 Portfolio • Send a DM',
