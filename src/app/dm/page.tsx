@@ -59,7 +59,7 @@ export default function DmPage() {
 
             <h1 className="mt-4 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
               <MessageSquareText className="h-6 w-6 shrink-0 text-neon" />
-              <span>Send a Private DM to TK9157</span>
+              <span>Send a Private DM to RJ Roshan Dev</span>
             </h1>
 
             <p className="mt-2 text-sm leading-relaxed text-zinc-400">
