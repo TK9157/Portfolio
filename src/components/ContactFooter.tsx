@@ -41,7 +41,7 @@ export function ContactFooter({
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-zinc-300 transition hover:border-neon/45 hover:text-neon hover:shadow-[0_0_16px_rgba(0,255,157,0.2)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Replay Assembly</span>
+            <span>Replay Build</span>
           </button>
         </PopupAction>
 

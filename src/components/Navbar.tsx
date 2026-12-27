@@ -44,8 +44,8 @@ export function Navbar({
               <button
                 type="button"
                 onClick={onReplayAssembly}
-                title="Replay robotic assembly animation"
-                aria-label="Replay assembly animation"
+                title="Replay live build animation"
+                aria-label="Replay build animation"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface/90 px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:border-neon/45 hover:text-neon hover:shadow-[0_0_16px_rgba(0,255,157,0.22)] sm:px-3"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
