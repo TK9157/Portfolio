@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowUpRight, FolderGit2, Globe } from 'lucide-react';
-import { PopupAction, RoboticDropCard } from '@/components/RoboticAssembly';
+import { DropBlock, PopupAction } from '@/components/RoboticAssembly';
 import {
   PROJECT_FILTERS,
   PROJECTS,
@@ -72,10 +72,11 @@ export function ProjectsGrid({ onSelectProject }: ProjectsGridProps) {
           const primaryLink = project.liveUrl ?? project.repoUrl;
 
           return (
-            <RoboticDropCard
+            <DropBlock
               key={project.id}
-              index={Math.min(idx + 6, 11)}
+              index={idx}
               tilt={idx % 2 === 0 ? -4.5 : 4.5}
+              inView
               className={`h-full ${
                 spanWide ? 'sm:col-span-2 lg:col-span-2' : ''
               }`}
@@ -141,7 +142,7 @@ export function ProjectsGrid({ onSelectProject }: ProjectsGridProps) {
                   </div>
                 </div>
               </button>
-            </RoboticDropCard>
+            </DropBlock>
           );
         })}
       </div>

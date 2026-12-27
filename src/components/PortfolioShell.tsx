@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { ArsenalCard } from '@/components/ArsenalCard';
 import { ContactFooter } from '@/components/ContactFooter';
@@ -13,8 +13,8 @@ import { OffensoCard } from '@/components/OffensoCard';
 import { ProjectModal } from '@/components/ProjectModal';
 import { ProjectsGrid } from '@/components/ProjectsGrid';
 import {
+  DropBlock,
   RoboticAssemblyStage,
-  RoboticDropCard,
 } from '@/components/RoboticAssembly';
 import { StatusClockCard } from '@/components/StatusClockCard';
 import { TerminalView } from '@/components/TerminalView';
@@ -27,17 +27,21 @@ export function PortfolioShell() {
   );
   const [isDmOpen, setIsDmOpen] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
-  const [forcePlay, setForcePlay] = useState(false);
+
+  // Trigger a clean state bump right after client hydration so Next.js SSR
+  // never skips or swallows the initial robotic assembly animation frame.
+  useEffect(() => {
+    setReplayKey((prev) => prev + 1);
+  }, []);
 
   const handleReplayAssembly = () => {
     setMode('visual');
-    setForcePlay(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setReplayKey((prev) => prev + 1);
   };
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <div className="min-h-screen overflow-x-hidden">
         <Navbar
           mode={mode}
@@ -47,15 +51,11 @@ export function PortfolioShell() {
 
         <main className="mx-auto max-w-6xl overflow-x-hidden px-4 py-8 sm:px-6 sm:py-10">
           {mode === 'visual' ? (
-            <RoboticAssemblyStage
-              key={replayKey}
-              replayKey={replayKey}
-              forcePlay={forcePlay}
-            >
+            <RoboticAssemblyStage key={replayKey} replayKey={replayKey}>
               <div className="space-y-5">
-                {/* Row 1: Hero + Live IST Status */}
+                {/* Row 1: Hero + Live IST Status (immediate drop on load) */}
                 <div className="grid gap-5 lg:grid-cols-3">
-                  <RoboticDropCard
+                  <DropBlock
                     index={0}
                     tilt={-5}
                     className="h-full lg:col-span-2"
@@ -64,42 +64,42 @@ export function PortfolioShell() {
                       onOpenTerminal={() => setMode('terminal')}
                       onOpenDm={() => setIsDmOpen(true)}
                     />
-                  </RoboticDropCard>
-                  <RoboticDropCard index={1} tilt={6} className="h-full">
+                  </DropBlock>
+                  <DropBlock index={1} tilt={6} className="h-full">
                     <StatusClockCard />
-                  </RoboticDropCard>
+                  </DropBlock>
                 </div>
 
                 {/* Row 2: Education & Activities + Freelance & Creative Services */}
                 <div className="grid gap-5 lg:grid-cols-2">
-                  <RoboticDropCard index={2} tilt={-5} className="h-full">
+                  <DropBlock index={2} tilt={-5} className="h-full">
                     <EducationCard />
-                  </RoboticDropCard>
-                  <RoboticDropCard index={3} tilt={5} className="h-full">
+                  </DropBlock>
+                  <DropBlock index={3} tilt={5} className="h-full">
                     <FreelanceCard />
-                  </RoboticDropCard>
+                  </DropBlock>
                 </div>
 
                 {/* Row 3: Offenso Hackers Academy + Full Core Arsenal */}
                 <div className="grid gap-5 lg:grid-cols-2">
-                  <RoboticDropCard index={4} tilt={-4} className="h-full">
+                  <DropBlock index={4} tilt={-4} inView className="h-full">
                     <OffensoCard />
-                  </RoboticDropCard>
-                  <RoboticDropCard index={5} tilt={4} className="h-full">
+                  </DropBlock>
+                  <DropBlock index={5} tilt={4} inView className="h-full">
                     <ArsenalCard />
-                  </RoboticDropCard>
+                  </DropBlock>
                 </div>
 
-                {/* Row 4: Featured Projects Grid with filter tabs */}
+                {/* Row 4: Featured Projects Grid (all 10 cards including OSINT Workshop) */}
                 <ProjectsGrid onSelectProject={setSelectedProject} />
 
                 {/* Row 5: Contact Footer */}
-                <RoboticDropCard index={8} tilt={-3}>
+                <DropBlock index={1} tilt={-3} inView>
                   <ContactFooter
                     onOpenDm={() => setIsDmOpen(true)}
                     onReplayAssembly={handleReplayAssembly}
                   />
-                </RoboticDropCard>
+                </DropBlock>
               </div>
             </RoboticAssemblyStage>
           ) : (
