@@ -1,16 +1,25 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 
-const BUILD_STEPS = [
-  { text: '[01/04] Spinning up layout grid...', atMs: 0 },
-  { text: '[02/04] Robotic arms placing Bento modules...', atMs: 1200 },
-  { text: '[03/04] Mounting projects & Offenso tracks...', atMs: 2650 },
-  { text: '[04/04] Build complete — TK9157 online.', atMs: 4100 },
+type BuildPhase = 'building' | 'pausing' | 'complete' | 'cancelled';
+
+const BUILD_STEP_LABELS = [
+  '[01/04] Spinning up layout grid...',
+  '[02/04] Robotic arms placing Bento modules...',
+  '[03/04] Mounting projects & Offenso tracks...',
+  '[04/04] Build complete — TK9157 online.',
 ] as const;
 
-const HUD_HIDE_AFTER_MS = 5150;
+const SCROLL_START_DELAY_MS = 280;
+const AUTO_SCROLL_DURATION_MS = 4400;
+const BOTTOM_PAUSE_MS = 420;
+const HUD_COMPLETE_HOLD_MS = 950;
+
+function easeInOutSine(t: number): number {
+  return -(Math.cos(Math.PI * t) - 1) / 2;
+}
 
 function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState(false);
@@ -32,57 +41,175 @@ interface RoboticAssemblyStageProps {
 }
 
 /**
- * Always plays the live robotic arm build sequence on every mount/reload
- * and whenever Replay is clicked. Uses MotionConfig reducedMotion="never"
- * so neither SSR nor OS animation flags swallow the build sequence.
+ * Live assembly-line orchestrator:
+ * - Resets to top on every reload / Replay click
+ * - Smoothly auto-scrolls top -> bottom via requestAnimationFrame (~4.4s)
+ * - Cancels instantly if the user manually scrolls or interacts
+ * - Keeps fixed left/right robotic arms anchored vertically at center
+ *   so cards pass through them, drop, balance, and get welded
+ * - Pauses briefly at bottom, retracts arms, hides HUD, scrolls back to top
  */
 export function RoboticAssemblyStage({
   replayKey,
   children,
 }: RoboticAssemblyStageProps) {
+  const [phase, setPhase] = useState<BuildPhase>('building');
+  const [progress, setProgress] = useState(0);
+  const [hudVisible, setHudVisible] = useState(true);
+  const cancelledRef = useRef(false);
+
+  useEffect(() => {
+    cancelledRef.current = false;
+    setPhase('building');
+    setProgress(0);
+    setHudVisible(true);
+
+    // Jump straight to top before starting the conveyor pass
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+
+    let rafId = 0;
+    let startTimer = 0;
+    let bottomPauseTimer = 0;
+    let hudHideTimer = 0;
+    let scrollStartTime = 0;
+
+    const cleanupListeners = () => {
+      window.removeEventListener('wheel', handleUserCancel);
+      window.removeEventListener('touchmove', handleUserCancel);
+      window.removeEventListener('pointerdown', handleUserCancel);
+      window.removeEventListener('keydown', handleKeyCancel);
+    };
+
+    const handleUserCancel = () => {
+      if (cancelledRef.current) return;
+      cancelledRef.current = true;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(startTimer);
+      window.clearTimeout(bottomPauseTimer);
+      window.clearTimeout(hudHideTimer);
+      cleanupListeners();
+      setPhase('cancelled');
+      setHudVisible(false);
+    };
+
+    const handleKeyCancel = (event: KeyboardEvent) => {
+      if (
+        event.key === 'ArrowDown' ||
+        event.key === 'ArrowUp' ||
+        event.key === 'PageDown' ||
+        event.key === 'PageUp' ||
+        event.key === 'Home' ||
+        event.key === 'End' ||
+        event.key === ' '
+      ) {
+        handleUserCancel();
+      }
+    };
+
+    window.addEventListener('wheel', handleUserCancel, { passive: true });
+    window.addEventListener('touchmove', handleUserCancel, { passive: true });
+    window.addEventListener('pointerdown', handleUserCancel, { passive: true });
+    window.addEventListener('keydown', handleKeyCancel, { passive: true });
+
+    const stepFrame = (timestamp: number) => {
+      if (cancelledRef.current) return;
+      if (!scrollStartTime) scrollStartTime = timestamp;
+
+      const elapsed = timestamp - scrollStartTime;
+      const rawProgress = Math.min(1, elapsed / AUTO_SCROLL_DURATION_MS);
+      const eased = easeInOutSine(rawProgress);
+
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+
+      if (maxScroll > 0) {
+        window.scrollTo({
+          top: eased * maxScroll,
+          behavior: 'instant' as ScrollBehavior,
+        });
+      }
+
+      setProgress(rawProgress);
+
+      if (rawProgress < 1) {
+        rafId = window.requestAnimationFrame(stepFrame);
+      } else {
+        // Reached bottom — pause briefly so Footer finishes locking in
+        setPhase('pausing');
+        bottomPauseTimer = window.setTimeout(() => {
+          if (cancelledRef.current) return;
+          cleanupListeners();
+          setPhase('complete');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          hudHideTimer = window.setTimeout(() => {
+            setHudVisible(false);
+          }, HUD_COMPLETE_HOLD_MS);
+        }, BOTTOM_PAUSE_MS);
+      }
+    };
+
+    startTimer = window.setTimeout(() => {
+      if (cancelledRef.current) return;
+      rafId = window.requestAnimationFrame(stepFrame);
+    }, SCROLL_START_DELAY_MS);
+
+    return () => {
+      cancelledRef.current = true;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(startTimer);
+      window.clearTimeout(bottomPauseTimer);
+      window.clearTimeout(hudHideTimer);
+      cleanupListeners();
+    };
+  }, [replayKey]);
+
+  const isRetracted = phase === 'complete' || phase === 'cancelled';
+
   return (
     <MotionConfig reducedMotion="never">
       <div className="relative overflow-x-hidden">
-        <AgenticBuildHud key={`hud-${replayKey}`} />
-        <RoboticArmsOverlay key={`arms-${replayKey}`} />
+        <AgenticBuildHud
+          visible={hudVisible}
+          phase={phase}
+          progress={progress}
+        />
+        <RoboticArmsOverlay
+          key={`arms-${replayKey}`}
+          retracted={isRetracted}
+        />
         {children}
       </div>
     </MotionConfig>
   );
 }
 
+interface AgenticBuildHudProps {
+  visible: boolean;
+  phase: BuildPhase;
+  progress: number;
+}
+
 /**
- * Top-center floating status pill cycling through the 4 agentic build
- * steps with a pulsing emerald dot and GPU-accelerated progress bar.
+ * Top-center floating status pill synced directly with the auto-scroll
+ * assembly progress and fading out cleanly once the build completes.
  */
-function AgenticBuildHud() {
-  const [stepIndex, setStepIndex] = useState(0);
-  const [visible, setVisible] = useState(true);
+function AgenticBuildHud({
+  visible,
+  phase,
+  progress,
+}: AgenticBuildHudProps) {
+  let stepIndex = 0;
+  if (phase === 'complete') {
+    stepIndex = 3;
+  } else if (progress >= 0.64) {
+    stepIndex = 2;
+  } else if (progress >= 0.28) {
+    stepIndex = 1;
+  }
 
-  useEffect(() => {
-    const timers: number[] = [];
-
-    BUILD_STEPS.forEach((step, idx) => {
-      if (idx === 0) return;
-      timers.push(
-        window.setTimeout(() => {
-          setStepIndex(idx);
-        }, step.atMs)
-      );
-    });
-
-    timers.push(
-      window.setTimeout(() => {
-        setVisible(false);
-      }, HUD_HIDE_AFTER_MS)
-    );
-
-    return () => {
-      timers.forEach((id) => window.clearTimeout(id));
-    };
-  }, []);
-
-  const currentStep = BUILD_STEPS[stepIndex] ?? BUILD_STEPS[0];
+  const label = BUILD_STEP_LABELS[stepIndex] ?? BUILD_STEP_LABELS[0];
 
   return (
     <AnimatePresence>
@@ -93,7 +220,7 @@ function AgenticBuildHud() {
           initial={{ opacity: 0, y: -16, x: '-50%', scale: 0.94 }}
           animate={{ opacity: 1, y: 0, x: '-50%', scale: 1 }}
           exit={{ opacity: 0, y: -12, x: '-50%', scale: 0.96 }}
-          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
           className="pointer-events-none fixed left-1/2 top-[72px] z-40 w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-neon/55 bg-obsidian/92 px-4 py-2.5 shadow-[0_12px_40px_-10px_rgba(0,0,0,0.9),0_0_28px_rgba(0,255,157,0.28)] backdrop-blur-md"
         >
           <div className="flex items-center gap-2.5 font-mono text-[11px] sm:text-xs">
@@ -103,29 +230,23 @@ function AgenticBuildHud() {
             </span>
 
             <motion.span
-              key={currentStep.text}
+              key={label}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
               className={`truncate font-medium ${
-                stepIndex === BUILD_STEPS.length - 1
-                  ? 'text-neon'
-                  : 'text-zinc-100'
+                stepIndex === 3 ? 'text-neon' : 'text-zinc-100'
               }`}
             >
-              {currentStep.text}
+              {label}
             </motion.span>
           </div>
 
-          {/* Smooth GPU progress bar (scaleX only) */}
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-            <motion.div
-              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-neon-dim via-neon to-emerald-200 shadow-[0_0_12px_#00ff9d]"
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{
-                duration: 4.35,
-                ease: [0.22, 1, 0.36, 1],
+            <div
+              className="h-full w-full origin-left rounded-full bg-gradient-to-r from-neon-dim via-neon to-emerald-200 shadow-[0_0_12px_#00ff9d] transition-transform duration-100 ease-linear"
+              style={{
+                transform: `scaleX(${phase === 'complete' ? 1 : Math.max(0.03, progress)})`,
               }}
             />
           </div>
@@ -135,124 +256,132 @@ function AgenticBuildHud() {
   );
 }
 
+interface RoboticArmsOverlayProps {
+  retracted: boolean;
+}
+
 /**
- * Full ~5-second articulated SVG robotic arm sweep down the viewport.
- * Full-size on desktop (md+) and compact edge-hugging mini-arms (w-16)
- * on mobile so they never block taps or text.
+ * Steady fixed-anchor articulated SVG robotic arms centered vertically
+ * on the viewport (`fixed top-1/2 -translate-y-1/2`). Only the forearms
+ * and grippers reach inward slightly to weld passing cards; base mounts
+ * never sweep up and down.
  */
-function RoboticArmsOverlay() {
+function RoboticArmsOverlay({ retracted }: RoboticArmsOverlayProps) {
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
     >
-      {/* ==================== LEFT ARM ==================== */}
-      {/* Desktop full-size arm (~5.0s vertical sweep) */}
-      <motion.div
-        className="absolute left-0 top-[10vh] hidden origin-left md:block"
-        initial={{ x: '-105%', y: 0, opacity: 0 }}
-        animate={{
-          x: ['-105%', '10%', '0%', '14%', '2%', '12%', '0%', '-112%'],
-          y: [0, 0, 120, 230, 340, 440, 220, 80],
-          opacity: [0, 1, 1, 1, 1, 1, 0.94, 0],
-        }}
-        transition={{
-          duration: 5.0,
-          times: [0, 0.1, 0.26, 0.42, 0.58, 0.74, 0.88, 1],
-          ease: [0.22, 1, 0.36, 1],
-        }}
-      >
-        <SingleArmSvg side="left" className="h-56 w-64 lg:h-64 lg:w-80" />
-      </motion.div>
+      {/* ==================== LEFT ARM (FIXED VERTICAL CENTER) ==================== */}
+      <div className="fixed left-0 top-1/2 hidden -translate-y-1/2 md:block">
+        <motion.div
+          className="origin-left"
+          initial={{ x: '-115%', opacity: 0 }}
+          animate={
+            retracted
+              ? { x: '-115%', opacity: 0 }
+              : { x: '0%', opacity: 1 }
+          }
+          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <SingleArmSvg
+            side="left"
+            active={!retracted}
+            className="h-56 w-64 lg:h-64 lg:w-80"
+          />
+        </motion.div>
+      </div>
 
-      {/* Mobile compact edge-hugging mini-arm (w-16, non-blocking) */}
-      <motion.div
-        className="absolute left-0 top-[14vh] block origin-left md:hidden"
-        initial={{ x: '-105%', y: 0, opacity: 0 }}
-        animate={{
-          x: ['-105%', '0%', '-10%', '4%', '-8%', '2%', '-112%'],
-          y: [0, 10, 110, 220, 340, 180, 40],
-          opacity: [0, 0.9, 0.9, 0.9, 0.9, 0.82, 0],
-        }}
-        transition={{
-          duration: 4.85,
-          times: [0, 0.12, 0.28, 0.46, 0.66, 0.84, 1],
-          ease: [0.22, 1, 0.36, 1],
-        }}
-      >
-        <SingleArmSvg side="left" className="h-16 w-16" />
-      </motion.div>
+      {/* Mobile compact mini-arm hugging left edge */}
+      <div className="fixed left-0 top-1/2 block -translate-y-1/2 md:hidden">
+        <motion.div
+          className="origin-left"
+          initial={{ x: '-115%', opacity: 0 }}
+          animate={
+            retracted
+              ? { x: '-115%', opacity: 0 }
+              : { x: '-6%', opacity: 0.82 }
+          }
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <SingleArmSvg
+            side="left"
+            active={!retracted}
+            className="h-16 w-16"
+          />
+        </motion.div>
+      </div>
 
-      {/* ==================== RIGHT ARM ==================== */}
-      {/* Desktop full-size arm (~5.15s vertical sweep) */}
-      <motion.div
-        className="absolute right-0 top-[14vh] hidden origin-right md:block"
-        initial={{ x: '105%', y: 0, opacity: 0 }}
-        animate={{
-          x: ['105%', '-10%', '0%', '-14%', '-2%', '-12%', '0%', '112%'],
-          y: [0, 20, 150, 270, 370, 470, 250, 90],
-          opacity: [0, 1, 1, 1, 1, 1, 0.94, 0],
-        }}
-        transition={{
-          duration: 5.15,
-          delay: 0.12,
-          times: [0, 0.1, 0.26, 0.42, 0.58, 0.74, 0.88, 1],
-          ease: [0.22, 1, 0.36, 1],
-        }}
-      >
-        <SingleArmSvg side="right" className="h-56 w-64 lg:h-64 lg:w-80" />
-      </motion.div>
+      {/* ==================== RIGHT ARM (FIXED VERTICAL CENTER) ==================== */}
+      <div className="fixed right-0 top-1/2 hidden -translate-y-1/2 md:block">
+        <motion.div
+          className="origin-right"
+          initial={{ x: '115%', opacity: 0 }}
+          animate={
+            retracted
+              ? { x: '115%', opacity: 0 }
+              : { x: '0%', opacity: 1 }
+          }
+          transition={{
+            duration: 0.48,
+            delay: retracted ? 0.05 : 0.08,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+        >
+          <SingleArmSvg
+            side="right"
+            active={!retracted}
+            className="h-56 w-64 lg:h-64 lg:w-80"
+          />
+        </motion.div>
+      </div>
 
-      {/* Mobile compact edge-hugging mini-arm (w-16, non-blocking) */}
-      <motion.div
-        className="absolute right-0 top-[18vh] block origin-right md:hidden"
-        initial={{ x: '105%', y: 0, opacity: 0 }}
-        animate={{
-          x: ['105%', '0%', '10%', '-4%', '8%', '-2%', '112%'],
-          y: [0, 20, 130, 240, 360, 200, 60],
-          opacity: [0, 0.9, 0.9, 0.9, 0.9, 0.82, 0],
-        }}
-        transition={{
-          duration: 4.95,
-          delay: 0.1,
-          times: [0, 0.12, 0.28, 0.46, 0.66, 0.84, 1],
-          ease: [0.22, 1, 0.36, 1],
-        }}
-      >
-        <SingleArmSvg side="right" className="h-16 w-16" />
-      </motion.div>
+      {/* Mobile compact mini-arm hugging right edge */}
+      <div className="fixed right-0 top-1/2 block -translate-y-1/2 md:hidden">
+        <motion.div
+          className="origin-right"
+          initial={{ x: '115%', opacity: 0 }}
+          animate={
+            retracted
+              ? { x: '115%', opacity: 0 }
+              : { x: '6%', opacity: 0.82 }
+          }
+          transition={{
+            duration: 0.45,
+            delay: retracted ? 0.04 : 0.06,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+        >
+          <SingleArmSvg
+            side="right"
+            active={!retracted}
+            className="h-16 w-16"
+          />
+        </motion.div>
+      </div>
     </div>
   );
 }
 
 interface SingleArmSvgProps {
   side: 'left' | 'right';
+  active: boolean;
   className?: string;
 }
 
-function SingleArmSvg({ side, className }: SingleArmSvgProps) {
+function SingleArmSvg({ side, active, className }: SingleArmSvgProps) {
   const isRight = side === 'right';
-  const delayBase = isRight ? 0.12 : 0;
+  const phaseDelay = isRight ? 0.2 : 0;
 
   return (
-    <motion.div
-      className={`${className ?? ''} ${isRight ? '-scale-x-100' : ''}`}
-      initial={{ rotate: -8 }}
-      animate={{ rotate: [-8, 6, -5, 5, -4, 4, -6] }}
-      transition={{
-        duration: 4.9,
-        delay: delayBase,
-        ease: 'easeInOut',
-      }}
-      style={{ transformOrigin: '8% 50%' }}
-    >
+    <div className={`${className ?? ''} ${isRight ? '-scale-x-100' : ''}`}>
       <svg
         viewBox="0 0 260 180"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="h-full w-full drop-shadow-[0_0_24px_rgba(0,255,157,0.58)]"
       >
-        {/* Wall mount rail & shoulder housing */}
+        {/* Steady wall-mounted base rail */}
         <rect
           x="0"
           y="44"
@@ -275,7 +404,7 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
           strokeDasharray="6 5"
         />
 
-        {/* Upper arm strut */}
+        {/* Steady upper arm strut */}
         <g>
           <path
             d="M18 76 L100 46 L106 62 L24 98 Z"
@@ -304,15 +433,24 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
           />
         </g>
 
-        {/* Forearm articulated group */}
+        {/* Articulated forearm reaching inward subtly as cards pass */}
         <motion.g
           style={{ transformOrigin: '100px 55px' }}
-          animate={{ rotate: [-10, 16, -8, 12, -9, 10, -12] }}
-          transition={{
-            duration: 4.9,
-            delay: delayBase,
-            ease: [0.22, 1, 0.36, 1],
-          }}
+          animate={
+            active
+              ? { rotate: [-6, 10, -4, 12, -6], x: [0, 8, 2, 10, 0] }
+              : { rotate: -8, x: 0 }
+          }
+          transition={
+            active
+              ? {
+                  duration: 1.45,
+                  delay: phaseDelay,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }
+              : { duration: 0.35 }
+          }
         >
           <path
             d="M96 46 L194 79 L188 96 L92 64 Z"
@@ -330,7 +468,7 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
             strokeWidth="2.4"
           />
 
-          {/* Wrist & gripper jaws */}
+          {/* Wrist & animated gripper jaws */}
           <g transform="translate(190, 87)">
             <rect
               x="-8"
@@ -351,12 +489,17 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
               strokeWidth="2"
               strokeLinejoin="round"
               style={{ transformOrigin: '13px -4px' }}
-              animate={{ rotate: [-8, 14, -18, 12, -16, 10, -5] }}
-              transition={{
-                duration: 4.8,
-                delay: delayBase + 0.08,
-                ease: 'easeInOut',
-              }}
+              animate={active ? { rotate: [-6, 12, -16, -6] } : { rotate: -4 }}
+              transition={
+                active
+                  ? {
+                      duration: 0.95,
+                      delay: phaseDelay,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }
+                  : { duration: 0.25 }
+              }
             />
 
             {/* Lower claw jaw */}
@@ -367,27 +510,41 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
               strokeWidth="2"
               strokeLinejoin="round"
               style={{ transformOrigin: '13px 4px' }}
-              animate={{ rotate: [8, -14, 18, -12, 16, -10, 5] }}
-              transition={{
-                duration: 4.8,
-                delay: delayBase + 0.08,
-                ease: 'easeInOut',
-              }}
+              animate={active ? { rotate: [6, -12, 16, 6] } : { rotate: 4 }}
+              transition={
+                active
+                  ? {
+                      duration: 0.95,
+                      delay: phaseDelay,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }
+                  : { duration: 0.25 }
+              }
             />
 
-            {/* Multi-pulse servo weld flash starburst & shockwave ring */}
+            {/* Repeating weld spark starburst at gripper tip */}
             <motion.g
               transform="translate(48, 0)"
               initial={{ opacity: 0, scale: 0.2 }}
-              animate={{
-                opacity: [0, 1, 0.1, 1, 0.1, 1, 0.15, 1, 0],
-                scale: [0.2, 1.9, 0.35, 2.1, 0.4, 1.95, 0.35, 1.75, 0.2],
-              }}
-              transition={{
-                duration: 4.5,
-                delay: delayBase + 0.25,
-                ease: 'easeOut',
-              }}
+              animate={
+                active
+                  ? {
+                      opacity: [0, 1, 0.15, 0],
+                      scale: [0.25, 1.9, 0.7, 0.25],
+                    }
+                  : { opacity: 0, scale: 0.2 }
+              }
+              transition={
+                active
+                  ? {
+                      duration: 0.95,
+                      delay: phaseDelay + 0.12,
+                      repeat: Infinity,
+                      ease: 'easeOut',
+                    }
+                  : { duration: 0.2 }
+              }
             >
               <circle cx="0" cy="0" r="14" fill="#00ff9d" opacity="0.35" />
               <circle cx="0" cy="0" r="19" stroke="#00ff9d" strokeWidth="1.5" opacity="0.65" />
@@ -406,8 +563,12 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
             cy="55"
             r="5.5"
             fill="#00ff9d"
-            animate={{ opacity: [0.65, 1, 0.65], scale: [0.9, 1.18, 0.9] }}
-            transition={{ duration: 0.9, repeat: 5, ease: 'easeInOut' }}
+            animate={
+              active
+                ? { opacity: [0.65, 1, 0.65], scale: [0.9, 1.18, 0.9] }
+                : { opacity: 0.5, scale: 1 }
+            }
+            transition={{ duration: 0.85, repeat: Infinity, ease: 'easeInOut' }}
           />
         </motion.g>
 
@@ -418,11 +579,15 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
           cy="88"
           r="6"
           fill="#00ff9d"
-          animate={{ opacity: [0.65, 1, 0.65], scale: [0.9, 1.18, 0.9] }}
-          transition={{ duration: 0.95, repeat: 5, ease: 'easeInOut' }}
+          animate={
+            active
+              ? { opacity: [0.65, 1, 0.65], scale: [0.9, 1.18, 0.9] }
+              : { opacity: 0.5, scale: 1 }
+          }
+          transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
         />
       </svg>
-    </motion.div>
+    </div>
   );
 }
 
@@ -431,7 +596,7 @@ export interface DropBlockProps {
   index?: number;
   /** Desktop tilt angle in degrees (halved automatically on mobile) */
   tilt?: number;
-  /** Use whileInView for cards further down the page so none animate off-screen unseen */
+  /** Use whileInView for cards further down the page as they scroll past the arms */
   inView?: boolean;
   /** Additional grid/layout classes */
   className?: string;
@@ -456,11 +621,10 @@ export function DropBlock({
   const desktopTilt = tilt ?? defaultTilt;
   const effectiveTilt = isMobile ? desktopTilt * 0.5 : desktopTilt;
   const dropOffset = isMobile ? -60 : -120;
-  // Tighter relative delay for inView cards so they respond immediately on scroll
   const baseDelay = inView
-    ? Math.min((index % 3) * 0.14, 0.42)
-    : Math.min(index * 0.18, 0.9);
-  const weldDelay = baseDelay + 0.2;
+    ? Math.min((index % 3) * 0.1, 0.25)
+    : Math.min(index * 0.14, 0.6);
+  const weldDelay = baseDelay + 0.16;
 
   const targetState = {
     opacity: 1,
@@ -472,26 +636,26 @@ export function DropBlock({
   const transition = {
     y: {
       type: 'spring' as const,
-      stiffness: 160,
+      stiffness: 165,
       damping: 14,
-      mass: 1.1,
+      mass: 1.05,
       delay: baseDelay,
     },
     scale: {
       type: 'spring' as const,
-      stiffness: 180,
+      stiffness: 185,
       damping: 16,
       mass: 1,
       delay: baseDelay,
     },
     opacity: {
-      duration: 0.3,
+      duration: 0.26,
       delay: baseDelay,
       ease: 'easeOut' as const,
     },
     rotate: {
-      duration: 0.72,
-      delay: baseDelay + 0.08,
+      duration: 0.66,
+      delay: baseDelay + 0.06,
       times: [0, 0.45, 0.76, 1],
       ease: 'easeOut' as const,
     },
@@ -546,7 +710,7 @@ export function DropBlock({
           initial={{ opacity: 0 }}
           {...weldAnimation}
           transition={{
-            duration: 0.6,
+            duration: 0.58,
             delay: weldDelay,
             ease: 'easeOut',
           }}
@@ -556,7 +720,7 @@ export function DropBlock({
           initial={{ y: '-120%', opacity: 0 }}
           {...scanAnimation}
           transition={{
-            duration: 0.56,
+            duration: 0.54,
             delay: weldDelay,
             ease: 'easeOut',
           }}

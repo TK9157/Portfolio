@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { ArsenalCard } from '@/components/ArsenalCard';
 import { ContactFooter } from '@/components/ContactFooter';
@@ -28,15 +28,8 @@ export function PortfolioShell() {
   const [isDmOpen, setIsDmOpen] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
 
-  // Trigger a clean state bump right after client hydration so Next.js SSR
-  // never skips or swallows the initial robotic assembly animation frame.
-  useEffect(() => {
-    setReplayKey((prev) => prev + 1);
-  }, []);
-
   const handleReplayAssembly = () => {
     setMode('visual');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     setReplayKey((prev) => prev + 1);
   };
 
