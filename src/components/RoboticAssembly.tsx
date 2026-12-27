@@ -1,7 +1,17 @@
 'use client';
 
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
+
+type BuildPhase = 'building' | 'pausing' | 'complete' | 'cancelled';
+
+const SCROLL_START_DELAY_MS = 280;
+const AUTO_SCROLL_DURATION_MS = 4900;
+const BOTTOM_PAUSE_MS = 420;
+
+function easeInOutSine(t: number): number {
+  return -(Math.cos(Math.PI * t) - 1) / 2;
+}
 
 function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState(false);
@@ -40,53 +50,159 @@ interface RoboticAssemblyStageProps {
 }
 
 /**
- * Wraps Visual Mode in overflow-x-hidden and renders the articulated
- * left/right neon-emerald SVG robotic arms fixed at vertical center.
- * No auto-scroll, no drone icons — pure blank-canvas origin rebuild.
+ * Blank-start auto-scroll origin rebuild orchestrator:
+ * - Resets immediately to top (`behavior: "instant"`) on reload & Replay
+ * - Auto-scrolls top -> bottom via requestAnimationFrame (~4.9s)
+ * - Cancels instantly on manual wheel/touchmove/pointerdown/scroll keys
+ * - Keeps left/right SVG robotic arms steady at vertical center welding
+ * - Pauses ~420ms at bottom, retracts arms, smoothly scrolls back to top
  */
 export function RoboticAssemblyStage({
   replayKey = 0,
   children,
 }: RoboticAssemblyStageProps) {
+  const [phase, setPhase] = useState<BuildPhase>('building');
+  const cancelledRef = useRef(false);
+
+  useEffect(() => {
+    cancelledRef.current = false;
+    setPhase('building');
+
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+
+    let rafId = 0;
+    let startTimer = 0;
+    let bottomPauseTimer = 0;
+    let scrollStartTime = 0;
+
+    const cleanupListeners = () => {
+      window.removeEventListener('wheel', handleUserCancel);
+      window.removeEventListener('touchmove', handleUserCancel);
+      window.removeEventListener('pointerdown', handleUserCancel);
+      window.removeEventListener('keydown', handleKeyCancel);
+    };
+
+    const handleUserCancel = () => {
+      if (cancelledRef.current) return;
+      cancelledRef.current = true;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(startTimer);
+      window.clearTimeout(bottomPauseTimer);
+      cleanupListeners();
+      setPhase('cancelled');
+    };
+
+    const handleKeyCancel = (event: KeyboardEvent) => {
+      if (
+        event.key === 'ArrowDown' ||
+        event.key === 'ArrowUp' ||
+        event.key === 'PageDown' ||
+        event.key === 'PageUp' ||
+        event.key === 'Home' ||
+        event.key === 'End' ||
+        event.key === ' '
+      ) {
+        handleUserCancel();
+      }
+    };
+
+    window.addEventListener('wheel', handleUserCancel, { passive: true });
+    window.addEventListener('touchmove', handleUserCancel, { passive: true });
+    window.addEventListener('pointerdown', handleUserCancel, { passive: true });
+    window.addEventListener('keydown', handleKeyCancel, { passive: true });
+
+    const stepFrame = (timestamp: number) => {
+      if (cancelledRef.current) return;
+      if (!scrollStartTime) scrollStartTime = timestamp;
+
+      const elapsed = timestamp - scrollStartTime;
+      const rawProgress = Math.min(1, elapsed / AUTO_SCROLL_DURATION_MS);
+      const eased = easeInOutSine(rawProgress);
+
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+
+      if (maxScroll > 0) {
+        window.scrollTo({
+          top: eased * maxScroll,
+          behavior: 'instant' as ScrollBehavior,
+        });
+      }
+
+      if (rawProgress < 1) {
+        rafId = window.requestAnimationFrame(stepFrame);
+      } else {
+        setPhase('pausing');
+        bottomPauseTimer = window.setTimeout(() => {
+          if (cancelledRef.current) return;
+          cleanupListeners();
+          setPhase('complete');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, BOTTOM_PAUSE_MS);
+      }
+    };
+
+    startTimer = window.setTimeout(() => {
+      if (cancelledRef.current) return;
+      rafId = window.requestAnimationFrame(stepFrame);
+    }, SCROLL_START_DELAY_MS);
+
+    return () => {
+      cancelledRef.current = true;
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(startTimer);
+      window.clearTimeout(bottomPauseTimer);
+      cleanupListeners();
+    };
+  }, [replayKey]);
+
+  const isRetracted = phase === 'complete' || phase === 'cancelled';
+
   return (
     <MotionConfig reducedMotion="never">
       <div className="relative overflow-x-hidden">
-        <RoboticArmsOverlay key={`arms-${replayKey}`} />
+        <RoboticArmsOverlay
+          key={`arms-${replayKey}`}
+          retracted={isRetracted}
+        />
         {children}
       </div>
     </MotionConfig>
   );
 }
 
+interface RoboticArmsOverlayProps {
+  retracted: boolean;
+}
+
 /**
- * Sleek, minimal neon-emerald & zinc articulated SVG robotic arms fixed
- * at vertical center (`fixed top-1/2 -translate-y-1/2`, pointer-events-none).
- * Reach inward in sync with the origin-rebuild wave, flash weld sparks as
- * waves lock in, and retract smoothly off-screen once finished.
+ * Steady fixed-center articulated SVG robotic arms (`fixed top-1/2 -translate-y-1/2`).
+ * Base mounts never sweep vertically; forearms & grippers articulate inward
+ * with neon-emerald weld sparks while the page scrolls past, then retract.
  */
-function RoboticArmsOverlay() {
+function RoboticArmsOverlay({ retracted }: RoboticArmsOverlayProps) {
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
     >
       {/* ==================== LEFT ARM ==================== */}
-      {/* Desktop full-size arm */}
       <div className="fixed left-0 top-1/2 hidden -translate-y-1/2 md:block">
         <motion.div
           className="origin-left"
           initial={{ x: '-115%', opacity: 0 }}
-          animate={{
-            x: ['-115%', '2%', '-4%', '6%', '-2%', '-115%'],
-            opacity: [0, 0.96, 0.96, 0.96, 0.92, 0],
-          }}
-          transition={{
-            duration: 2.9,
-            times: [0, 0.16, 0.36, 0.58, 0.8, 1],
-            ease: [0.22, 1, 0.36, 1],
-          }}
+          animate={
+            retracted ? { x: '-115%', opacity: 0 } : { x: '0%', opacity: 0.96 }
+          }
+          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
         >
-          <SingleArmSvg side="left" className="h-52 w-60 lg:h-60 lg:w-72" />
+          <SingleArmSvg
+            side="left"
+            active={!retracted}
+            className="h-52 w-60 lg:h-60 lg:w-72"
+          />
         </motion.div>
       </div>
 
@@ -95,38 +211,38 @@ function RoboticArmsOverlay() {
         <motion.div
           className="origin-left"
           initial={{ x: '-115%', opacity: 0 }}
-          animate={{
-            x: ['-115%', '-6%', '-14%', '-4%', '-115%'],
-            opacity: [0, 0.8, 0.8, 0.78, 0],
-          }}
-          transition={{
-            duration: 2.75,
-            times: [0, 0.18, 0.45, 0.74, 1],
-            ease: [0.22, 1, 0.36, 1],
-          }}
+          animate={
+            retracted ? { x: '-115%', opacity: 0 } : { x: '-6%', opacity: 0.8 }
+          }
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
-          <SingleArmSvg side="left" className="h-16 w-16" />
+          <SingleArmSvg
+            side="left"
+            active={!retracted}
+            className="h-16 w-16"
+          />
         </motion.div>
       </div>
 
       {/* ==================== RIGHT ARM ==================== */}
-      {/* Desktop full-size arm */}
       <div className="fixed right-0 top-1/2 hidden -translate-y-1/2 md:block">
         <motion.div
           className="origin-right"
           initial={{ x: '115%', opacity: 0 }}
-          animate={{
-            x: ['115%', '-2%', '4%', '-6%', '2%', '115%'],
-            opacity: [0, 0.96, 0.96, 0.96, 0.92, 0],
-          }}
+          animate={
+            retracted ? { x: '115%', opacity: 0 } : { x: '0%', opacity: 0.96 }
+          }
           transition={{
-            duration: 2.95,
-            delay: 0.08,
-            times: [0, 0.16, 0.36, 0.58, 0.8, 1],
+            duration: 0.48,
+            delay: retracted ? 0.05 : 0.08,
             ease: [0.22, 1, 0.36, 1],
           }}
         >
-          <SingleArmSvg side="right" className="h-52 w-60 lg:h-60 lg:w-72" />
+          <SingleArmSvg
+            side="right"
+            active={!retracted}
+            className="h-52 w-60 lg:h-60 lg:w-72"
+          />
         </motion.div>
       </div>
 
@@ -135,18 +251,20 @@ function RoboticArmsOverlay() {
         <motion.div
           className="origin-right"
           initial={{ x: '115%', opacity: 0 }}
-          animate={{
-            x: ['115%', '6%', '14%', '4%', '115%'],
-            opacity: [0, 0.8, 0.8, 0.78, 0],
-          }}
+          animate={
+            retracted ? { x: '115%', opacity: 0 } : { x: '6%', opacity: 0.8 }
+          }
           transition={{
-            duration: 2.8,
-            delay: 0.06,
-            times: [0, 0.18, 0.45, 0.74, 1],
+            duration: 0.45,
+            delay: retracted ? 0.04 : 0.06,
             ease: [0.22, 1, 0.36, 1],
           }}
         >
-          <SingleArmSvg side="right" className="h-16 w-16" />
+          <SingleArmSvg
+            side="right"
+            active={!retracted}
+            className="h-16 w-16"
+          />
         </motion.div>
       </div>
     </div>
@@ -155,12 +273,13 @@ function RoboticArmsOverlay() {
 
 interface SingleArmSvgProps {
   side: 'left' | 'right';
+  active: boolean;
   className?: string;
 }
 
-function SingleArmSvg({ side, className }: SingleArmSvgProps) {
+function SingleArmSvg({ side, active, className }: SingleArmSvgProps) {
   const isRight = side === 'right';
-  const delayBase = isRight ? 0.08 : 0;
+  const phaseDelay = isRight ? 0.2 : 0;
 
   return (
     <div className={`${className ?? ''} ${isRight ? '-scale-x-100' : ''}`}>
@@ -193,7 +312,7 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
           strokeDasharray="6 5"
         />
 
-        {/* Upper arm strut */}
+        {/* Steady upper arm strut */}
         <g>
           <path
             d="M17 77 L99 47 L105 62 L23 97 Z"
@@ -222,15 +341,24 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
           />
         </g>
 
-        {/* Articulated forearm & gripper */}
+        {/* Articulated forearm reaching inward subtly */}
         <motion.g
           style={{ transformOrigin: '100px 55px' }}
-          animate={{ rotate: [-8, 12, -5, 11, -9], x: [0, 8, 2, 10, 0] }}
-          transition={{
-            duration: 2.7,
-            delay: delayBase,
-            ease: [0.22, 1, 0.36, 1],
-          }}
+          animate={
+            active
+              ? { rotate: [-6, 10, -4, 12, -6], x: [0, 8, 2, 10, 0] }
+              : { rotate: -8, x: 0 }
+          }
+          transition={
+            active
+              ? {
+                  duration: 1.45,
+                  delay: phaseDelay,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }
+              : { duration: 0.35 }
+          }
         >
           <path
             d="M96 47 L193 79 L188 95 L92 64 Z"
@@ -268,12 +396,17 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
               strokeWidth="1.8"
               strokeLinejoin="round"
               style={{ transformOrigin: '12px -4px' }}
-              animate={{ rotate: [-6, 12, -16, 10, -5] }}
-              transition={{
-                duration: 2.6,
-                delay: delayBase + 0.08,
-                ease: 'easeInOut',
-              }}
+              animate={active ? { rotate: [-6, 12, -16, -6] } : { rotate: -4 }}
+              transition={
+                active
+                  ? {
+                      duration: 0.95,
+                      delay: phaseDelay,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }
+                  : { duration: 0.25 }
+              }
             />
 
             {/* Lower claw jaw */}
@@ -284,27 +417,41 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
               strokeWidth="1.8"
               strokeLinejoin="round"
               style={{ transformOrigin: '12px 4px' }}
-              animate={{ rotate: [6, -12, 16, -10, 5] }}
-              transition={{
-                duration: 2.6,
-                delay: delayBase + 0.08,
-                ease: 'easeInOut',
-              }}
+              animate={active ? { rotate: [6, -12, 16, 6] } : { rotate: 4 }}
+              transition={
+                active
+                  ? {
+                      duration: 0.95,
+                      delay: phaseDelay,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }
+                  : { duration: 0.25 }
+              }
             />
 
-            {/* Gripper weld spark starburst synced to lock waves */}
+            {/* Repeating weld spark starburst at gripper tip */}
             <motion.g
               transform="translate(47, 0)"
-              initial={{ opacity: 0, scale: 0.25 }}
-              animate={{
-                opacity: [0, 1, 0.1, 1, 0.12, 0.95, 0],
-                scale: [0.25, 1.8, 0.35, 2.0, 0.4, 1.65, 0.2],
-              }}
-              transition={{
-                duration: 2.45,
-                delay: delayBase + 0.22,
-                ease: 'easeOut',
-              }}
+              initial={{ opacity: 0, scale: 0.2 }}
+              animate={
+                active
+                  ? {
+                      opacity: [0, 1, 0.15, 0],
+                      scale: [0.25, 1.85, 0.65, 0.25],
+                    }
+                  : { opacity: 0, scale: 0.2 }
+              }
+              transition={
+                active
+                  ? {
+                      duration: 0.95,
+                      delay: phaseDelay + 0.12,
+                      repeat: Infinity,
+                      ease: 'easeOut',
+                    }
+                  : { duration: 0.2 }
+              }
             >
               <circle cx="0" cy="0" r="13" fill="#00ff9d" opacity="0.34" />
               <circle cx="0" cy="0" r="18" stroke="#00ff9d" strokeWidth="1.5" opacity="0.6" />
@@ -323,8 +470,12 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
             cy="55"
             r="5"
             fill="#00ff9d"
-            animate={{ opacity: [0.65, 1, 0.65], scale: [0.9, 1.18, 0.9] }}
-            transition={{ duration: 0.9, repeat: 3, ease: 'easeInOut' }}
+            animate={
+              active
+                ? { opacity: [0.65, 1, 0.65], scale: [0.9, 1.18, 0.9] }
+                : { opacity: 0.5, scale: 1 }
+            }
+            transition={{ duration: 0.85, repeat: Infinity, ease: 'easeInOut' }}
           />
         </motion.g>
 
@@ -335,8 +486,12 @@ function SingleArmSvg({ side, className }: SingleArmSvgProps) {
           cy="88"
           r="5.5"
           fill="#00ff9d"
-          animate={{ opacity: [0.65, 1, 0.65], scale: [0.9, 1.18, 0.9] }}
-          transition={{ duration: 0.95, repeat: 3, ease: 'easeInOut' }}
+          animate={
+            active
+              ? { opacity: [0.65, 1, 0.65], scale: [0.9, 1.18, 0.9] }
+              : { opacity: 0.5, scale: 1 }
+          }
+          transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
         />
       </svg>
     </div>
@@ -348,7 +503,7 @@ export interface DropBlockProps {
   index?: number;
   /** Optional custom desktop tilt override */
   tilt?: number;
-  /** Use whileInView for lower cards so every card snaps in as the user scrolls */
+  /** Use whileInView for lower cards so each snaps in as it scrolls past the arms */
   inView?: boolean;
   /** Additional grid/layout classes */
   className?: string;
@@ -358,7 +513,7 @@ export interface DropBlockProps {
 /**
  * Starts every card hidden/scattered from origin (`opacity: 0`, `scale: 0.72`,
  * `x: ±40..120`, `y: -80..+60`, `rotate: ±8..18°`), springs cleanly into its
- * exact grid slot, and flashes a subtle neon-emerald border pulse on lock.
+ * exact grid slot, and flashes a brief neon-emerald border pulse on lock.
  */
 export function DropBlock({
   index = 0,
